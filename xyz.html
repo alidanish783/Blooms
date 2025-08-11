@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Something Special for someone Special❤️</title>
+<style>
+  :root{
+    --bg:#050204;
+    --accent:#ff4b6e;
+  }
+  html,body{height:100%;margin:0}
+  body{
+    background: radial-gradient(ellipse at center, #0b0a0d 0%, #030203 60%);
+    overflow:hidden;color:#fff;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .stage{position:relative;width:100vw;height:100vh;}
+
+  .title{
+    position:absolute;top:40px;left:50%;transform:translateX(-50%);
+    font-size:28px;letter-spacing:1px;color:rgba(255,255,255,0.9);z-index:30;
+    text-shadow:0 6px 30px rgba(0,0,0,0.6);
+  }
+
+  .float-heart{
+    position:absolute;opacity:0.15;font-size:28px;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(255,75,110,0.08));
+    transform-origin:center center;
+    animation:floatUp linear infinite;
+  }
+  @keyframes floatUp{
+    0%{transform:translateY(0) scale(1);opacity:0.15}
+    50%{opacity:0.25}
+    100%{transform:translateY(-120vh) scale(1.1);opacity:0}
+  }
+
+  .particle{
+    position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;opacity:0;pointer-events:none;z-index:20;
+    transform:translate(-50%,-50%) scale(0.6);
+    box-shadow:0 6px 18px rgba(0,0,0,0.6), 0 0 10px rgba(255,255,255,0.02) inset;
+    transition: transform 1s cubic-bezier(.2,.9,.2,1), left 1s cubic-bezier(.2,.9,.2,1), top 1s cubic-bezier(.2,.9,.2,1), opacity 0.6s ease;
+  }
+
+  .popped{opacity:1;transform:translate(-50%,-50%) scale(1.25)}
+
+  .heart-overlay{
+    position:absolute;inset:0;z-index:15;pointer-events:none;mix-blend-mode:screen;
+    background: radial-gradient(circle at center, rgba(255,80,120,0.02), rgba(0,0,0,0));
+    opacity:0;transition:opacity 0.8s ease;backdrop-filter:blur(6px);
+  }
+  .heart-overlay.show{opacity:1}
+
+  .controls{
+    position:absolute;bottom:40px;left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:12px;align-items:center;
+  }
+  .btn{
+    background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));
+    border:1px solid rgba(255,255,255,0.06);padding:10px 16px;border-radius:999px;color:#ffdfe6;font-weight:600;
+    backdrop-filter:blur(6px);cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,0.6);
+  }
+  .btn:active{transform:translateY(1px)}
+
+  .hint{font-size:13px;color:rgba(255,255,255,0.6)}
+
+  @media (max-width:600px){.title{font-size:18px}.btn{padding:8px 12px}}
+
+  /* New: sweet message styles */
+  .heart-message {
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%, -50%);
+    font-size:22px;
+    font-weight:600;
+    color:#ffdfe6;
+    text-align:center;
+    max-width:80%;
+    line-height:1.6;
+    opacity:0;
+    white-space:pre-wrap;
+    text-shadow:0 2px 6px rgba(0,0,0,0.5);
+    z-index:50;
+  }
+  .show-message {
+    opacity:1;
+    transition:opacity 0.8s ease;
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="title">Something Special for someone Special❤️</div>
+
+    <div id="particles"></div>
+    <div class="heart-overlay" id="overlay"></div>
+
+    <!-- New message container -->
+    <div class="heart-message" id="heartMessage"></div>
+
+    <div class="controls">
+      <button class="btn" id="startBtn">Bloom</button>
+      <button class="btn" id="replayBtn" style="display:none">Replay</button>
+      <div class="hint">Click <strong>Bloom</strong> to watch particles form a heart & play music.</div>
+    </div>
+
+    <audio id="bgAudio" loop preload="auto">
+      <source src="mm2.mp3" >
+    </audio>
+  </div>
+
+<script>
+// Configuration
+const NUM_PARTICLES = 420;
+const stage = document.getElementById('stage');
+const particlesContainer = document.getElementById('particles');
+const overlay = document.getElementById('overlay');
+const startBtn = document.getElementById('startBtn');
+const replayBtn = document.getElementById('replayBtn');
+const audio = document.getElementById('bgAudio');
+
+// Heart shape math
+function heartPoint(t){
+  const x = 16 * Math.pow(Math.sin(t),3);
+  const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+  return {x,y};
+}
+function generateHeartPositions(count, width, height){
+  const pts = [];
+  for(let i=0;i<count;i++){
+    const t = (Math.PI*2) * (i / count);
+    const p = heartPoint(t);
+    const nx = (p.x + 16) / 32;
+    const ny = (p.y + 17) / 30;
+    pts.push({left: nx * width, top: (1-ny) * height});
+  }
+  return pts;
+}
+
+// Particles
+let particles = [];
+function createParticles(){
+  particlesContainer.innerHTML='';
+  particles = [];
+  for(let i=0;i<NUM_PARTICLES;i++){
+    const el = document.createElement('div');
+    el.className='particle';
+    const hue = 330 + Math.random()*50;
+    const sat = 70 + Math.random()*20;
+    const light = 55 + Math.random()*10;
+    el.style.background = `hsl(${hue} ${sat}% ${light}%)`;
+    el.style.boxShadow = `0 6px 20px rgba(0,0,0,0.55), 0 0 18px hsla(${hue},${sat}%,${light}%,0.12)`;
+    particlesContainer.appendChild(el);
+    particles.push(el);
+  }
+}
+
+// Ambient floating hearts
+function spawnAmbientHearts(n){
+  for(let i=0;i<n;i++){
+    const h = document.createElement('div');
+    h.className='float-heart';
+    h.innerText = '❤';
+    const size = 18 + Math.random()*48;
+    h.style.fontSize = size + 'px';
+    h.style.left = (Math.random()*100) + 'vw';
+    h.style.bottom = (-20 - Math.random()*40) + 'px';
+    h.style.opacity = (0.06 + Math.random()*0.22);
+    h.style.animationDuration = (12 + Math.random()*16) + 's';
+    h.style.transform = `rotate(${Math.random()*50 - 25}deg)`;
+    stage.appendChild(h);
+    setTimeout(()=>h.remove(), 30000 + Math.random()*20000);
+  }
+}
+
+// Scatter animation
+function scatterParticles(){
+  const rect = stage.getBoundingClientRect();
+  const cx = rect.width/2;
+  const cy = rect.height/2;
+  particles.forEach((el)=>{
+    const angle = Math.random()*Math.PI*2;
+    const dist = 40 + Math.random()*200;
+    const tx = cx + Math.cos(angle)*dist;
+    const ty = cy + Math.sin(angle)*dist;
+    el.style.left = tx + 'px';
+    el.style.top = ty + 'px';
+    setTimeout(()=>el.classList.add('popped'), 20 + Math.random()*180);
+    el.style.transform = `translate(-50%,-50%) scale(${0.9 + Math.random()*0.6})`;
+  });
+}
+
+// Assemble heart + show message
+function assembleHeart(){
+  const rect = stage.getBoundingClientRect();
+  const pts = generateHeartPositions(NUM_PARTICLES, rect.width, rect.height);
+  const order = [...Array(NUM_PARTICLES).keys()].sort(()=>Math.random()-0.5);
+  order.forEach((idx, step)=>{
+    const el = particles[idx];
+    const p = pts[idx];
+    const delay = 500 + step * 6 + Math.random()*220;
+    setTimeout(()=>{
+      el.style.left = p.left + 'px';
+      el.style.top = p.top + 'px';
+      el.style.transform = 'translate(-50%,-50%) scale(1)';
+      el.style.opacity = 1;
+    }, delay);
+  });
+  setTimeout(()=>{
+    overlay.classList.add('show');
+    showSweetMessage();
+  }, 1200 + NUM_PARTICLES*6);
+}
+
+// Sweet message typing
+function showSweetMessage(){
+  const msgEl = document.getElementById('heartMessage');
+  const text = "Hey Badmosh ❤️\nHave a nice day!\nI always support you.\nFrom Bandar😉";
+  msgEl.textContent = "";
+  msgEl.classList.add('show-message');
+  let i = 0;
+  function typeChar(){
+    if(i < text.length){
+      msgEl.textContent += text.charAt(i);
+      i++;
+      setTimeout(typeChar, 70);
+    }
+  }
+  typeChar();
+}
+
+// Reset
+function resetParticles(){
+  overlay.classList.remove('show');
+  document.getElementById('heartMessage').classList.remove('show-message');
+  particles.forEach(el=>el.remove());
+  createParticles();
+}
+
+// Bloom sequence
+let isBlooming = false;
+function bloom(){
+  if(isBlooming) return;
+  isBlooming = true;
+  startBtn.style.display='none';
+  replayBtn.style.display='inline-block';
+  spawnAmbientHearts(12);
+  scatterParticles();
+  setTimeout(()=>assembleHeart(), 600);
+  try{
+    audio.currentTime = 0;
+    audio.play().catch(()=>{});
+  }catch(e){}
+}
+
+// Init
+createParticles();
+spawnAmbientHearts(8);
+
+startBtn.addEventListener('click', bloom);
+replayBtn.addEventListener('click', ()=>{
+  resetParticles();
+  setTimeout(()=>{isBlooming=false; bloom();}, 180);
+});
+setInterval(()=>spawnAmbientHearts(3), 5500);
+window.addEventListener('pointerdown', ()=>{
+  audio.play().catch(()=>{});
+});
+let resizeTimer;
+window.addEventListener('resize', ()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=>{
+    if(!isBlooming){resetParticles(); createParticles();}
+  }, 300);
+});
+</script>
+</body>
+</html>
